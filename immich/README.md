@@ -47,6 +47,24 @@ Self-hosted photo/video server on Raspberry Pi using Docker and MergerFS for poo
 
 `mnt-storage_pool.mount` is intentionally not enabled. The enabled `.automount` unit starts it when needed.
 
+### Storage Pool Expansion
+
+Add a new drive to MergerFS pool when existing disks fill.
+
+Steps:
+
+1. Plug new USB drive. Format ext4. Get UUID: `blkid`.
+2. Create systemd mount unit for new drive (copy existing `media-alejandropi-IMMICH_DISK1.mount`). Point at new mount point. Enable unit.
+3. Add new drive path to MergerFS source list in `mnt-storage_pool.mount` options.
+4. `systemctl daemon-reload`, restart `mnt-storage_pool.mount` and `mnt-storage_pool.automount`.
+5. Pool sees new disk immediately. New uploads land on it per `epmfs` write policy.
+
+Caveats:
+
+- MergerFS does not rebalance existing files. Old data stays put. Only new writes use new disk.
+- Docker container sees pool path unchanged. No compose edits needed.
+- `allow_other` must stay set so container can read new disk.
+
 ## Systemd Files
 
 The live Raspberry Pi units are tracked in [`systemd/`](systemd/):
